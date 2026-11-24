@@ -327,6 +327,9 @@ ui::composite::~composite()
     for (ui::widget *i : this->children)
         delete i;
     this->children.clear();
+    for (ui::widget *i : this->to_remove)
+        delete i;
+    this->to_remove.clear();
 }
 
 int ui::composite::get(GLuint e, GLuint t, bool *v) const
