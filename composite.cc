@@ -394,10 +394,14 @@ void ui::composite::remove_child(ui::widget *w)
 
 void ui::composite::move_child(ui::widget *w)
 {
-    this->tree->remove(w);
-    if (w->visible == true)
-        this->tree->insert(w);
-    this->dirty = true;
+    auto found = std::find(this->children.begin(), this->children.end(), w);
+    if (found != this->children.end())
+    {
+        this->tree->remove(w);
+        if (w->visible == true)
+            this->tree->insert(w);
+        this->dirty = true;
+    }
 }
 
 void ui::composite::manage_children(void)
