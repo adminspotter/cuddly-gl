@@ -385,8 +385,10 @@ void ui::composite::remove_child(ui::widget *w)
     auto found = std::find(this->children.begin(), this->children.end(), w);
     if (found != this->children.end())
     {
-        if ((*this->focused) == w)
-            this->focused = this->children.end();
+        this->tree->remove(w);
+        if (*(this->focused) == w)
+            this->set_focused_child(NULL);
+        this->children.erase(found);
         this->to_remove.push_back(w);
         this->dirty = true;
     }
