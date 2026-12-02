@@ -205,6 +205,7 @@ void ui::composite::clear_removed_children(void)
             {
                 this->children.remove(i);
                 this->tree->remove(i);
+                delete i;
             }
             this->to_remove.clear();
         }
