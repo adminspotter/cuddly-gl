@@ -45,8 +45,7 @@ int ui::composite::get_focused_child(ui::widget **v) const
 void ui::composite::set_focused_child(ui::widget *w)
 {
     if (*this->focused == w
-        || (w == NULL && this->focused == this->children.end())
-        || (!this->tab_sensitive && w == dynamic_cast<ui::widget *>(this)))
+        || (w == NULL && this->focused == this->children.end()))
         return;
 
     ui::composite::child_list::iterator new_focus
@@ -205,6 +204,7 @@ void ui::composite::clear_removed_children(void)
             {
                 this->children.remove(i);
                 this->tree->remove(i);
+                delete i;
             }
             this->to_remove.clear();
         }
@@ -326,6 +326,9 @@ ui::composite::~composite()
     for (ui::widget *i : this->children)
         delete i;
     this->children.clear();
+    for (ui::widget *i : this->to_remove)
+        delete i;
+    this->to_remove.clear();
 }
 
 int ui::composite::get(GLuint e, GLuint t, bool *v) const
@@ -385,8 +388,10 @@ void ui::composite::remove_child(ui::widget *w)
     auto found = std::find(this->children.begin(), this->children.end(), w);
     if (found != this->children.end())
     {
-        if ((*this->focused) == w)
-            this->focused = this->children.end();
+        this->tree->remove(w);
+        if (*(this->focused) == w)
+            this->set_focused_child(NULL);
+        this->children.erase(found);
         this->to_remove.push_back(w);
         this->dirty = true;
     }
@@ -394,10 +399,14 @@ void ui::composite::remove_child(ui::widget *w)
 
 void ui::composite::move_child(ui::widget *w)
 {
-    this->tree->remove(w);
-    if (w->visible == true)
-        this->tree->insert(w);
-    this->dirty = true;
+    auto found = std::find(this->children.begin(), this->children.end(), w);
+    if (found != this->children.end())
+    {
+        this->tree->remove(w);
+        if (w->visible == true)
+            this->tree->insert(w);
+        this->dirty = true;
+    }
 }
 
 void ui::composite::manage_children(void)
