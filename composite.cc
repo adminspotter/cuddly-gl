@@ -45,8 +45,7 @@ int ui::composite::get_focused_child(ui::widget **v) const
 void ui::composite::set_focused_child(ui::widget *w)
 {
     if (*this->focused == w
-        || (w == NULL && this->focused == this->children.end())
-        || (!this->tab_sensitive && w == dynamic_cast<ui::widget *>(this)))
+        || (w == NULL && this->focused == this->children.end()))
         return;
 
     ui::composite::child_list::iterator new_focus
