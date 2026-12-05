@@ -537,7 +537,6 @@ ui::widget::widget(ui::composite *c)
 
 ui::widget::~widget()
 {
-    this->parent->remove_child(this);
     glDeleteBuffers(1, &this->ebo);
     glDeleteBuffers(1, &this->vbo);
     glDeleteVertexArrays(1, &this->vao);

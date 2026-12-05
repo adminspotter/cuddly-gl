@@ -70,7 +70,9 @@ bottom of the parent.
 
   Closes the widget.  The object will immediately be made invisible
   and removed from its parent's search tree.  It may not be deleted
-  immediately.
+  immediately.  This method should only be called during the main
+  event loop; calling this method during a parent's cleanup could
+  cause segmentation faults.
 
 Inherited from [`ui::rect`](ui-rect.md):
 
