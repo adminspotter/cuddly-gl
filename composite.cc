@@ -322,13 +322,16 @@ ui::composite::composite(composite *c)
 
 ui::composite::~composite()
 {
-    delete this->tree;
     for (ui::widget *i : this->children)
+    {
         delete i;
+        this->to_remove.remove(i);
+    }
     this->children.clear();
     for (ui::widget *i : this->to_remove)
         delete i;
     this->to_remove.clear();
+    delete this->tree;
 }
 
 int ui::composite::get(GLuint e, GLuint t, bool *v) const
