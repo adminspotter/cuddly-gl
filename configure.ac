@@ -286,7 +286,6 @@ AS_IF([test "x$with_manpages" != "xno"],
                            [
                              AC_MSG_RESULT([yes, $ronn_path])
                              AC_SUBST([RONN], [$ronn_path])
-                             AC_SUBST([MAN_DATE], $(git log -1 --date-order --pretty=format:%as doc/*.md))
                              AC_MSG_NOTICE([Manpage sources last updated $MAN_DATE])
                            ],
                            [
