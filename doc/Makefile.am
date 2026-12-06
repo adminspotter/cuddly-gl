@@ -38,7 +38,7 @@ noinst_DATA = $(MANPAGES)
 		--section=3 \
 		--manual="$(PACKAGE_NAME) Programmer's Manual" \
 		--organization="$(PACKAGE_STRING)" \
-		--date=$(MAN_DATE) \
+		--date=$(shell git log -1 --date-order --pretty=format:%as *.md) \
 		< $< > $@
 	if [ "$$(grep -c '^\.SH "NAME"$$' $@)" != "1" ] ;\
 	then \
