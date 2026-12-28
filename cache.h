@@ -2,7 +2,7 @@
  *   by Trinity Quirk <tquirk@ymb.net>
  *
  * CuddlyGL OpenGL widget toolkit
- * Copyright (C) 2017-2019  Trinity Annabelle Quirk
+ * Copyright (C) 2017-2026  Trinity Annabelle Quirk
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -83,8 +83,8 @@ class BasicCache
     };
     typedef std::function<void(typename _bct::_bcos_t&)> clean_func_type;
 
-    const static int PRUNE_INTERVAL = 600;
-    const static int PRUNE_LIFETIME = 1200;
+    const static int PRUNE_INTERVAL = 600000;   /* milliseconds */
+    const static int PRUNE_LIFETIME = 1200000;  /* milliseconds */
 
     typename _bct::_bcom_t _bc_map;
     std::thread prune_thread;
@@ -95,8 +95,8 @@ class BasicCache
     static void prune_worker(_bct *bc)
         {
             _bc_tpoint limit;
-            std::chrono::seconds sleep_timeout(_bct::PRUNE_INTERVAL);
-            std::chrono::seconds obj_lifetime(_bct::PRUNE_LIFETIME);
+            std::chrono::milliseconds sleep_timeout(_bct::PRUNE_INTERVAL);
+            std::chrono::milliseconds obj_lifetime(_bct::PRUNE_LIFETIME);
             typename _bct::_bcom_t::iterator i;
             std::vector<typename _bct::_bcom_t::iterator> old_elems;
             typename std::vector<typename _bct::_bcom_t::iterator>::iterator j;
