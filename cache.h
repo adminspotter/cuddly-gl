@@ -90,7 +90,7 @@ class BasicCache
     int prune_interval, prune_lifetime;
     std::thread prune_thread;
     bool reaper_started, exit_flag;
-    std::mutex exit_mutex;
+    std::mutex map_mutex, exit_mutex;
     std::condition_variable exit_cond;
 
     static void prune_worker(_bct *bc)
@@ -113,9 +113,12 @@ class BasicCache
                         continue;
                 }
                 limit = _bc_time::now() - obj_lifetime;
-                for (i = bc->_bc_map.begin(); i != bc->_bc_map.end(); ++i)
-                    if (i->first != 0LL && i->second.lastused >= limit)
-                        old_elems.push_back(i);
+                {
+                    std::unique_lock lock(bc->map_mutex);
+                    for (i = bc->_bc_map.begin(); i != bc->_bc_map.end(); ++i)
+                        if (i->first != 0LL && i->second.lastused >= limit)
+                            old_elems.push_back(i);
+                }
 
                 if (old_elems.size() > 0)
                 {
@@ -133,7 +136,7 @@ class BasicCache
   public:
     BasicCache(int interval = _bct::PRUNE_INTERVAL,
                int lifetime = _bct::PRUNE_LIFETIME)
-        : _bc_map(), exit_mutex(), exit_cond()
+        : _bc_map(), map_mutex(), exit_mutex(), exit_cond()
         {
             this->prune_interval = std::max(interval, 0);
             this->prune_lifetime = std::max(lifetime, 0);
@@ -168,6 +171,7 @@ class BasicCache
         };
     virtual obj_type& operator[](key_type objid)
         {
+            std::unique_lock lock(this->map_mutex);
             _bcos_t& item = this->_bc_map[objid];
 
             item.lastused = _bc_time::now();
@@ -175,6 +179,7 @@ class BasicCache
         };
     void erase(key_type objid)
         {
+            std::unique_lock lock(this->map_mutex);
             typename _bct::_bcom_t::iterator object = this->_bc_map.find(objid);
 
             if (object != this->_bc_map.end())
@@ -187,6 +192,7 @@ class BasicCache
         };
     void each(std::function<void(obj_type&)> func)
         {
+            std::unique_lock lock(this->map_mutex);
             std::for_each(this->_bc_map.begin(),
                           this->_bc_map.end(),
                           [&] (typename _bct::_bcom_t::value_type& v)
