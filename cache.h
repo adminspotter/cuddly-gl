@@ -87,16 +87,17 @@ class BasicCache
     const static int PRUNE_LIFETIME = 1200000;  /* milliseconds */
 
     typename _bct::_bcom_t _bc_map;
+    int prune_interval, prune_lifetime;
     std::thread prune_thread;
-    bool exit_flag;
+    bool reaper_started, exit_flag;
     std::mutex exit_mutex;
     std::condition_variable exit_cond;
 
     static void prune_worker(_bct *bc)
         {
             _bc_tpoint limit;
-            std::chrono::milliseconds sleep_timeout(_bct::PRUNE_INTERVAL);
-            std::chrono::milliseconds obj_lifetime(_bct::PRUNE_LIFETIME);
+            std::chrono::milliseconds sleep_timeout(bc->prune_interval);
+            std::chrono::milliseconds obj_lifetime(bc->prune_lifetime);
             typename _bct::_bcom_t::iterator i;
             std::vector<typename _bct::_bcom_t::iterator> old_elems;
             typename std::vector<typename _bct::_bcom_t::iterator>::iterator j;
@@ -130,27 +131,40 @@ class BasicCache
         };
 
   public:
-    BasicCache()
+    BasicCache(int interval = _bct::PRUNE_INTERVAL,
+               int lifetime = _bct::PRUNE_LIFETIME)
         : _bc_map(), exit_mutex(), exit_cond()
         {
+            this->prune_interval = std::max(interval, 0);
+            this->prune_lifetime = std::max(lifetime, 0);
             this->exit_flag = false;
-            this->prune_thread = std::thread(this->prune_worker, this);
+            if (this->prune_interval != 0 && this->prune_lifetime != 0)
+            {
+                this->prune_thread = std::thread(this->prune_worker, this);
+                this->reaper_started = true;
+            }
+            else
+                this->reaper_started = false;
         };
     ~BasicCache()
         {
-            typename _bct::_bcom_t::iterator i;
-
+            if (this->reaper_started)
             {
-                std::unique_lock lock(this->exit_mutex);
-                this->exit_flag = true;
+                {
+                    std::unique_lock lock(this->exit_mutex);
+                    this->exit_flag = true;
+                }
+                this->exit_cond.notify_all();
+                this->prune_thread.join();
+                this->reaper_started = false;
             }
-            this->exit_cond.notify_all();
-            this->prune_thread.join();
 
+            typename _bct::_bcom_t::iterator i;
             typename _bct::clean_func_type cleanup_func = bc_cleanup();
 
             for (i = this->_bc_map.begin(); i != this->_bc_map.end(); ++i)
                 cleanup_func(i->second);
+            this->_bc_map.clear();
         };
     virtual obj_type& operator[](key_type objid)
         {
