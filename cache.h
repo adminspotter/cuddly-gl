@@ -29,20 +29,11 @@
 #ifndef __INC_CUDDLY_CACHE_H__
 #define __INC_CUDDLY_CACHE_H__
 
-#include <string.h>
-#include <unistd.h>
-#include <sys/stat.h>
-
 #include <cstdint>
 #include <algorithm>
 #include <functional>
 #include <string>
 #include <unordered_map>
-#include <typeinfo>
-#include <iostream>
-#include <sstream>
-#include <iomanip>
-#include <stdexcept>
 #include <chrono>
 
 #include <thread>
