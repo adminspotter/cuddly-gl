@@ -1,10 +1,12 @@
 TC = fonttest \
 	t_active \
+	t_cache \
 	t_rect \
 	t_util \
 	t_bidi
 TS = fonttest \
 	t_active \
+	t_cache \
 	t_rect \
 	t_util \
 	t_bidi
@@ -30,6 +32,10 @@ check_PROGRAMS = $(TC)
 t_active_SOURCES = t_active.cc
 t_active_CXXFLAGS = -Itap++
 t_active_LDADD = tap++/libtap++.la ../libcuddly_gl.la
+
+t_cache_SOURCES = t_cache.cc
+t_cache_CXXFLAGS = -Itap++
+t_cache_LDADD = tap++/libtap++.la ../libcuddly_gl.la
 
 t_rect_SOURCES = t_rect.cc
 t_rect_CXXFLAGS = -Itap++

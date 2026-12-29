@@ -3,5 +3,6 @@
 
 t_active
 t_bidi
+t_cache
 t_rect
 t_util
