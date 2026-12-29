@@ -177,6 +177,11 @@ class BasicCache
             item.lastused = _bc_time::now();
             return item.obj;
         };
+    size_t size(void)
+        {
+            std::unique_lock lock(this->map_mutex);
+            return this->_bc_map.size();
+        };
     void erase(key_type objid)
         {
             std::unique_lock lock(this->map_mutex);
