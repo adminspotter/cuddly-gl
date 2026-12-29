@@ -38,7 +38,6 @@
 #include <functional>
 #include <string>
 #include <unordered_map>
-#include <vector>
 #include <typeinfo>
 #include <iostream>
 #include <sstream>
@@ -98,9 +97,8 @@ class BasicCache
             _bc_tpoint limit;
             std::chrono::milliseconds sleep_timeout(bc->prune_interval);
             std::chrono::milliseconds obj_lifetime(bc->prune_lifetime);
-            typename _bct::_bcom_t::iterator i;
-            std::vector<typename _bct::_bcom_t::iterator> old_elems;
-            typename std::vector<typename _bct::_bcom_t::iterator>::iterator j;
+            typename _bct::_bcom_t::iterator i, j;
+            typename _bct::clean_func_type cleanup_func = bc_cleanup();
 
             for (;;)
             {
@@ -115,20 +113,17 @@ class BasicCache
                 limit = _bc_time::now() - obj_lifetime;
                 {
                     std::unique_lock lock(bc->map_mutex);
-                    for (i = bc->_bc_map.begin(); i != bc->_bc_map.end(); ++i)
+                    i = bc->_bc_map.begin();
+                    do
                         if (i->first != 0LL && i->second.lastused >= limit)
-                            old_elems.push_back(i);
-                }
-
-                if (old_elems.size() > 0)
-                {
-                    typename _bct::clean_func_type cleanup_func = bc_cleanup();
-                    for (j = old_elems.begin(); j != old_elems.end(); ++j)
-                    {
-                        cleanup_func((*j)->second);
-                        bc->_bc_map.erase(*j);
-                    }
-                    old_elems.clear();
+                        {
+                            j = i++;
+                            cleanup_func(j->second);
+                            bc->_bc_map.erase(j);
+                        }
+                        else
+                            ++i;
+                    while (i != bc->_bc_map.end());
                 }
             }
         };
