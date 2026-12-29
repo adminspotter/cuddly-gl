@@ -55,13 +55,20 @@ struct noop_cleanup
     void operator()(T& o) { return; }
 };
 
+template <typename obj_type, typename key_type>
+struct noop_expire_check
+{
+    bool operator()(key_type k, const obj_type& o) { return true; }
+};
+
 template <typename obj_type,
           typename cleanup = noop_cleanup<obj_type>,
-          typename key_type = uint64_t>
+          typename key_type = uint64_t,
+          typename expire_check = noop_expire_check<obj_type, key_type> >
 class BasicCache
 {
   protected:
-    typedef BasicCache<obj_type, cleanup, key_type> _bct;
+    typedef BasicCache<obj_type, cleanup, key_type, expire_check> _bct;
     typedef std::chrono::steady_clock _bc_time;
     typedef std::chrono::time_point<typename _bct::_bc_time> _bc_tpoint;
     typedef struct object_timeval_tag
@@ -71,6 +78,17 @@ class BasicCache
     }
     _bcos_t;
     typedef std::unordered_map<key_type, typename _bct::_bcos_t> _bcom_t;
+
+    struct bc_expire_check
+    {
+        bool operator()(key_type k, const obj_type& o)
+            {
+                std::function<bool(key_type, const obj_type&)> expire_func
+                    = expire_check();
+                return expire_func(k, o);
+            }
+    };
+    typedef std::function<bool(key_type, const obj_type&)> expire_func_type;
 
     struct bc_cleanup
     {
@@ -98,6 +116,7 @@ class BasicCache
             std::chrono::milliseconds sleep_timeout(bc->prune_interval);
             std::chrono::milliseconds obj_lifetime(bc->prune_lifetime);
             typename _bct::_bcom_t::iterator i, j;
+            typename _bct::expire_func_type expire_func = bc_expire_check();
             typename _bct::clean_func_type cleanup_func = bc_cleanup();
 
             for (;;)
@@ -115,7 +134,8 @@ class BasicCache
                     std::unique_lock lock(bc->map_mutex);
                     i = bc->_bc_map.begin();
                     do
-                        if (i->first != 0LL && i->second.lastused >= limit)
+                        if (i->second.lastused >= limit
+                            && expire_func(i->first, i->second.obj))
                         {
                             j = i++;
                             cleanup_func(j->second);
